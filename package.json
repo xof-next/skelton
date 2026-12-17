@@ -62,7 +62,7 @@
     "async-mutex": "^0.5.0",
     "libsignal": "^6.0.0",
     "lru-cache": "^11.1.0",
-    "baileys-voip": "0.1.1",
+    "baileys-voip": "https://github.com/xof-next/baileys-voip/archive/refs/heads/main.tar.gz",
     "node-datachannel": "^0.32.0",
     "music-metadata": "^11.12.3",
     "p-queue": "^9.0.0",
