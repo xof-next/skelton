@@ -63,7 +63,7 @@
     "libsignal": "^6.0.0",
     "lru-cache": "^11.1.0",
     "baileys-voip": "0.1.1",
-    "node-datachannel": "^0.32.0"
+    "node-datachannel": "^0.32.0",
     "music-metadata": "^11.12.3",
     "p-queue": "^9.0.0",
     "pino": "^9.6",
