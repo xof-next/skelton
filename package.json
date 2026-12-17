@@ -70,9 +70,7 @@
     "protobufjs": "^7.5.6",
     "sharp": "^0.35.2",
     "whatsapp-rust-bridge": "0.5.4",
-    "ws": "^8.13.0",
-    "baileys-voip": "0.1.2",
-    "node-datachannel": "0.33.6"
+    "ws": "^8.13.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
