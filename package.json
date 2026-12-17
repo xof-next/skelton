@@ -1,7 +1,7 @@
 {
   "name": "@xof/skelton",
   "type": "module",
-  "version": "2.12.9",
+  "version": "2.12.29",
   "description": "A WebSockets library for interacting with WhatsApp Web",
   "keywords": [
     "whatsapp",
