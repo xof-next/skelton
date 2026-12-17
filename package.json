@@ -1,7 +1,7 @@
 {
   "name": "@xof/skelton",
   "type": "module",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "A WebSockets library for interacting with WhatsApp Web",
   "keywords": [
     "whatsapp",
@@ -53,7 +53,8 @@
     "release": "release-it",
     "test": "node --experimental-vm-modules ./node_modules/.bin/jest --testMatch '**/*.test.ts'",
     "test:e2e": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules ./node_modules/.bin/jest --runInBand --forceExit --testMatch '**/*.test-e2e.ts'",
-    "update:version": "tsx ./scripts/update-version.ts"
+    "update:version": "tsx ./scripts/update-version.ts",
+    "postinstall": "node ./lib/VoIP/install.js"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
@@ -67,7 +68,9 @@
     "protobufjs": "^7.5.6",
     "sharp": "^0.35.2",
     "whatsapp-rust-bridge": "0.5.4",
-    "ws": "^8.13.0"
+    "ws": "^8.13.0",
+    "baileys-voip": "0.1.2",
+    "node-datachannel": "0.33.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
