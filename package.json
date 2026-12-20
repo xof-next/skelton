@@ -1,0 +1,124 @@
+{
+  "name": "@xof/skelton",
+  "type": "module",
+  "version": "3.29.9",
+  "description": "A WebSockets library for interacting with WhatsApp Web",
+  "keywords": [
+    "baileys",
+    "whatsapp",
+    "whatsapp-web",
+    "whatsapp-api",
+    "typescript",
+    "signal-protocol",
+    "automation",
+    "metaai",
+    "voip",
+    "skelton",
+    "newsletter",
+    "xof"
+  ],
+  "homepage": "https://github.com/xof-next/skelton",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xof-next/skelton.git"
+  },
+  "license": "MIT",
+  "author": "XOF",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "src",
+    "WAProto",
+    "engine-requirements.js",
+    "scripts/copy-assets.mjs",
+    "LICENSE",
+    "README.md",
+    "scripts/fix-esm-imports.mjs",
+    "scripts/copy-declarations.mjs",
+    "LICENSES"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs && node scripts/copy-declarations.mjs && node scripts/fix-esm-imports.mjs",
+    "prepack": "npm run build",
+    "preinstall": "node ./engine-requirements.js"
+  },
+  "dependencies": {
+    "@adiwajshing/keyed-db": "^0.2.4",
+    "protococktail": "*",
+    "@cacheable/node-cache": "^1.4.0",
+    "@hapi/boom": "^9.1.3",
+    "async-mutex": "^0.5.0",
+    "baileys-core": "0.6.1",
+    "fflate": "^0.8.2",
+    "libsignal": "^6.0.0",
+    "long": "^5.2.3",
+    "lru-cache": "^11.2.6",
+    "music-metadata": "^11.12.3",
+    "p-queue": "^9.1.0",
+    "pino": "^9.6.0",
+    "protobufjs": "^7.5.6",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.9.0",
+    "@types/ws": "^8.0.0",
+    "typescript": "^5.8.2"
+  },
+  "peerDependencies": {
+    "@napi-rs/image": "~1.12.0",
+    "@nekodb/client": "*",
+    "audio-decode": "^2.1.3 || ^3.0.0 || ^4.0.0",
+    "better-sqlite3": "^11.0.0 || ^12.11.1 || ^13.0.0",
+    "fluent-ffmpeg": "*",
+    "ioredis": "^5.0.0",
+    "jimp": "^1.6.1",
+    "link-preview-js": "^3.0.0 || ^4.0.4",
+    "mongodb": "^6.0.0",
+    "mysql2": "^3.0.0",
+    "pg": "^8.0.0",
+    "sharp": "*",
+    "@roamhq/wrtc": "*"
+  },
+  "peerDependenciesMeta": {
+    "@napi-rs/image": {
+      "optional": true
+    },
+    "@nekodb/client": {
+      "optional": true
+    },
+    "audio-decode": {
+      "optional": true
+    },
+    "better-sqlite3": {
+      "optional": true
+    },
+    "fluent-ffmpeg": {
+      "optional": true
+    },
+    "ioredis": {
+      "optional": true
+    },
+    "jimp": {
+      "optional": true
+    },
+    "link-preview-js": {
+      "optional": true
+    },
+    "mongodb": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    },
+    "@roamhq/wrtc": {
+      "optional": true
+    }
+  }
+}

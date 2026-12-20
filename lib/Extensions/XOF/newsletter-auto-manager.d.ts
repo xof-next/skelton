@@ -1,0 +1,1 @@
+export declare const attachXOFNewsletterAutoManager: (sock: any, config?: {}) => any;
