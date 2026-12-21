@@ -471,7 +471,7 @@ const AES_CHUNK_SIZE = 16;
 const toSmallestChunkSize = (num) => {
     return Math.floor(num / AES_CHUNK_SIZE) * AES_CHUNK_SIZE;
 };
-export const getUrlFromDirectPath = (directPath, host = DEF_MEDIA_HOST) => `https:
+export const getUrlFromDirectPath = (directPath, host = DEF_MEDIA_HOST) => `https://${host}${directPath}`;
 const extractHost = (url) => {
     if (!url)
         return undefined;
@@ -710,11 +710,9 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
         for (const { hostname } of hosts) {
             logger.debug(`uploading to "${hostname}"`);
             const auth = encodeURIComponent(uploadInfo.auth);
-
             const mediaPathMap = newsletter ? NEWSLETTER_MEDIA_PATH_MAP : MEDIA_PATH_MAP;
-
             const serverThumb = newsletter ? '&server_thumb_gen=1' : '';
-            const url = `https:
+            const url = `https://${hostname}${mediaPathMap[mediaType]}?auth=${auth}&token=${fileEncSha256B64}${serverThumb}`;
             let result;
             try {
                 result = await uploadMedia({
