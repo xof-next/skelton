@@ -1,436 +1,545 @@
-import { Boom } from '@hapi/boom'
-import { randomUUID } from 'crypto'
-import { promises as fs } from 'fs'
-import type { proto } from '../../WAProto/index.js'
-import type { MessageContentGenerationOptions, StickerPackOptions, WAMediaUpload } from '../Types'
-import { isJidNewsletter } from '../WABinary'
-import { sha256 } from './crypto'
-import { unixTimestampSeconds } from './generics'
-import { getImageProcessingLibrary } from './media-image'
-import { encryptedStream, getStream, isAnimatedWebp } from './messages-media'
 
- 
+import { Boom as _0x1a } from '@hapi/boom'
+import { randomUUID as _0x2b } from 'crypto'
+import { promises as _0x3c } from 'fs'
+import type { proto as _0x4d } from '../../WAProto/index.js'
+import type {
+	MessageContentGenerationOptions as _0x5e,
+	StickerPackOptions as _0x6f,
+	WAMediaUpload as _0x7g
+} from '../Types'
+import { isJidNewsletter as _0x8h } from '../WABinary'
+import { sha256 as _0x9i } from './crypto'
+import { unixTimestampSeconds as _0x10j } from './generics'
+import { getImageProcessingLibrary as _0x11k } from './media-image'
+import {
+	encryptedStream as _0x12l,
+	getStream as _0x13m,
+	isAnimatedWebp as _0x14n
+} from './messages-media'
+
 export const MAX_STICKERS_PER_PACK = 60
- 
 export const MAX_STICKER_PACK_EMOJIS = MAX_STICKERS_PER_PACK * 3
- 
 export const MAX_STICKER_PACK_ENTRY_BYTES = 1024 * 1024
-
- 
 export const MAX_STICKER_PACK_SOURCE_BYTES = 16 * 1024 * 1024
 
- 
-const PREVIEW_SIZE = 600
-const PREVIEW_CELL = 250
-const PREVIEW_PADDING = 25
-const PREVIEW_GAP = 50
-const PREVIEW_GRID_COUNT = 4
+const _0x15o = 600
+const _0x16p = 250
+const _0x17q = 25
+const _0x18r = 50
+const _0x19s = 4
 
+const _0x20t = 252
+const _0x21u = 512
 
+const _0x22v = /^[A-Za-z0-9._-]{1,128}$/
+const _0x23w = { r: 0, g: 0, b: 0, alpha: 0 }
 
-const TRAY_ICON_SIZE = 252
- 
-const STICKER_SIZE = 512
+const _0x24x = (_0x25y: Buffer) =>
+	_0x25y.length >= 12 &&
+	_0x25y.toString('latin1', 0, 4) === 'RIFF' &&
+	_0x25y.toString('latin1', 8, 12) === 'WEBP'
 
-const PACK_ID_REGEX = /^[A-Za-z0-9._-]{1,128}$/
-const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
+const _0x26z = (_0x27a: Buffer) =>
+	_0x27a.length >= 8 &&
+	_0x27a.subarray(0, 8).equals(
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+	)
 
-const isWebp = (buffer: Buffer) =>
-	buffer.length >= 12 && buffer.toString('latin1', 0, 4) === 'RIFF' && buffer.toString('latin1', 8, 12) === 'WEBP'
+type _0x28b = Awaited<ReturnType<typeof _0x11k>>
 
-const isPng = (buffer: Buffer) =>
-	buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+const _0x29c = async (): Promise<_0x28b | undefined> =>
+	_0x11k().catch(() => undefined)
 
-type ImageLibrary = Awaited<ReturnType<typeof getImageProcessingLibrary>>
+const _0x30d = (_0x31e: _0x28b | undefined) =>
+	_0x31e && 'sharp' in _0x31e && typeof _0x31e.sharp?.default === 'function'
+		? _0x31e.sharp.default
+		: undefined
 
-const loadImageLibrary = async (): Promise<ImageLibrary | undefined> =>
-	getImageProcessingLibrary().catch(() => undefined)
-
-const getSharp = (lib: ImageLibrary | undefined) =>
-	lib && 'sharp' in lib && typeof lib.sharp?.default === 'function' ? lib.sharp.default : undefined
-
-
-
-
-
-const readMedia = async (
-	label: string,
-	media: WAMediaUpload,
-	options: MessageContentGenerationOptions,
-	maxBytes: number,
-	maxWebpBytes = maxBytes
+const _0x32f = async (
+	_0x33g: string,
+	_0x34h: _0x7g,
+	_0x35i: _0x5e,
+	_0x36j: number,
+	_0x37k = _0x36j
 ) => {
-	const { stream } = await getStream(media, options.options)
-	const chunks: Buffer[] = []
-	let length = 0
-	let limit = maxBytes
-	let sniffed = false
+	const { stream: _0x38l } = await _0x13m(_0x34h, _0x35i.options)
+	const _0x39m: Buffer[] = []
+	let _0x40n = 0
+	let _0x41o = _0x36j
+	let _0x42p = false
+
 	try {
-		for await (const chunk of stream) {
-			const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-			chunks.push(buffer)
-			length += buffer.length
-			if (!sniffed && length >= 12) {
-				sniffed = true
-				if (isWebp(Buffer.concat(chunks).subarray(0, 12))) {
-					limit = Math.min(limit, maxWebpBytes)
+		for await (const _0x43q of _0x38l) {
+			const _0x44r = Buffer.isBuffer(_0x43q)
+				? _0x43q
+				: Buffer.from(_0x43q)
+
+			_0x39m.push(_0x44r)
+			_0x40n += _0x44r.length
+
+			if (!_0x42p && _0x40n >= 12) {
+				_0x42p = true
+
+				if (_0x24x(Buffer.concat(_0x39m).subarray(0, 12))) {
+					_0x41o = Math.min(_0x41o, _0x37k)
 				}
 			}
 
-			if (length > limit) {
-				throw new Boom(`${label} is over ${limit} bytes; at most ${limit / (1024 * 1024)} MB is read`, {
-					statusCode: 400
-				})
+			if (_0x40n > _0x41o) {
+				throw new _0x1a(
+					`${_0x33g} is over ${_0x41o} bytes; at most ${_0x41o / (1024 * 1024)} MB is read`,
+					{ statusCode: 400 }
+				)
 			}
 		}
 	} finally {
-		stream.destroy()
+		_0x38l.destroy()
 	}
 
-	return Buffer.concat(chunks, length)
+	return Buffer.concat(_0x39m, _0x40n)
 }
 
-let crcTable: Uint32Array | undefined
+let _0x45s: Uint32Array | undefined
 
-const crc32 = (data: Uint8Array) => {
-	if (!crcTable) {
-		crcTable = new Uint32Array(256)
-		for (let n = 0; n < 256; n++) {
-			let c = n
-			for (let k = 0; k < 8; k++) {
-				c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+const _0x46t = (_0x47u: Uint8Array) => {
+	if (!_0x45s) {
+		_0x45s = new Uint32Array(256)
+
+		for (let _0x48v = 0; _0x48v < 256; _0x48v++) {
+			let _0x49w = _0x48v
+
+			for (let _0x50x = 0; _0x50x < 8; _0x50x++) {
+				_0x49w = _0x49w & 1
+					? 0xedb88320 ^ (_0x49w >>> 1)
+					: _0x49w >>> 1
 			}
 
-			crcTable[n] = c >>> 0
+			_0x45s[_0x48v] = _0x49w >>> 0
 		}
 	}
 
-	let crc = 0xffffffff
-	for (const byte of data) {
-		crc = crcTable[(crc ^ byte) & 0xff]! ^ (crc >>> 8)
+	let _0x51y = 0xffffffff
+
+	for (const _0x52z of _0x47u) {
+		_0x51y = _0x45s[(_0x51y ^ _0x52z) & 0xff]! ^ (_0x51y >>> 8)
 	}
 
-	return (crc ^ 0xffffffff) >>> 0
+	return (_0x51y ^ 0xffffffff) >>> 0
 }
 
-/** 1980-01-01, the earliest MS-DOS date a ZIP entry can carry */
-const DOS_DATE = (1 << 5) | 1
+const _0x53a = (1 << 5) | 1
 
-/**
- * Builds a ZIP with every entry stored (not deflated): WebP and PNG files are already compressed.
- * Stays inside what WA Web's WAWebMediaBoundedUnzip accepts: no ZIP64, no data descriptors,
- * no encryption flag and unique entry names.
- */
-export const buildStoredZip = (entries: { name: string; data: Buffer }[]) => {
-	const locals: Buffer[] = []
-	const centrals: Buffer[] = []
-	const names = new Set<string>()
-	let offset = 0
+export const buildStoredZip = (_0x54b: { name: string; data: Buffer }[]) => {
+	const _0x55c: Buffer[] = []
+	const _0x56d: Buffer[] = []
+	const _0x57e = new Set<string>()
+	let _0x58f = 0
 
-	for (const { name, data } of entries) {
-		if (names.has(name)) {
-			throw new Boom(`duplicate ZIP entry "${name}"`, { statusCode: 400 })
+	for (const { name: _0x59g, data: _0x60h } of _0x54b) {
+		if (_0x57e.has(_0x59g)) {
+			throw new _0x1a(`duplicate ZIP entry "${_0x59g}"`, { statusCode: 400 })
 		}
 
-		names.add(name)
-		const nameBytes = Buffer.from(name, 'utf8')
-		const crc = crc32(data)
+		_0x57e.add(_0x59g)
 
-		const local = Buffer.alloc(30)
-		local.writeUInt32LE(0x04034b50, 0)
-		local.writeUInt16LE(20, 4)
-		local.writeUInt16LE(0, 6)
-		local.writeUInt16LE(0, 8)
-		local.writeUInt16LE(0, 10)
-		local.writeUInt16LE(DOS_DATE, 12)
-		local.writeUInt32LE(crc, 14)
-		local.writeUInt32LE(data.length, 18)
-		local.writeUInt32LE(data.length, 22)
-		local.writeUInt16LE(nameBytes.length, 26)
-		local.writeUInt16LE(0, 28)
+		const _0x61i = Buffer.from(_0x59g, 'utf8')
+		const _0x62j = _0x46t(_0x60h)
 
-		const central = Buffer.alloc(46)
-		central.writeUInt32LE(0x02014b50, 0)
-		central.writeUInt16LE(20, 4)
-		central.writeUInt16LE(20, 6)
-		central.writeUInt16LE(0, 8)
-		central.writeUInt16LE(0, 10)
-		central.writeUInt16LE(0, 12)
-		central.writeUInt16LE(DOS_DATE, 14)
-		central.writeUInt32LE(crc, 16)
-		central.writeUInt32LE(data.length, 20)
-		central.writeUInt32LE(data.length, 24)
-		central.writeUInt16LE(nameBytes.length, 28)
-		central.writeUInt32LE(offset, 42)
+		const _0x63k = Buffer.alloc(30)
+		_0x63k.writeUInt32LE(0x04034b50, 0)
+		_0x63k.writeUInt16LE(20, 4)
+		_0x63k.writeUInt16LE(0, 6)
+		_0x63k.writeUInt16LE(0, 8)
+		_0x63k.writeUInt16LE(0, 10)
+		_0x63k.writeUInt16LE(_0x53a, 12)
+		_0x63k.writeUInt32LE(_0x62j, 14)
+		_0x63k.writeUInt32LE(_0x60h.length, 18)
+		_0x63k.writeUInt32LE(_0x60h.length, 22)
+		_0x63k.writeUInt16LE(_0x61i.length, 26)
+		_0x63k.writeUInt16LE(0, 28)
 
-		locals.push(local, nameBytes, data)
-		centrals.push(central, nameBytes)
-		offset += local.length + nameBytes.length + data.length
+		const _0x64l = Buffer.alloc(46)
+		_0x64l.writeUInt32LE(0x02014b50, 0)
+		_0x64l.writeUInt16LE(20, 4)
+		_0x64l.writeUInt16LE(20, 6)
+		_0x64l.writeUInt16LE(0, 8)
+		_0x64l.writeUInt16LE(0, 10)
+		_0x64l.writeUInt16LE(0, 12)
+		_0x64l.writeUInt16LE(_0x53a, 14)
+		_0x64l.writeUInt32LE(_0x62j, 16)
+		_0x64l.writeUInt32LE(_0x60h.length, 20)
+		_0x64l.writeUInt32LE(_0x60h.length, 24)
+		_0x64l.writeUInt16LE(_0x61i.length, 28)
+		_0x64l.writeUInt32LE(_0x58f, 42)
+
+		_0x55c.push(_0x63k, _0x61i, _0x60h)
+		_0x56d.push(_0x64l, _0x61i)
+		_0x58f += _0x63k.length + _0x61i.length + _0x60h.length
 	}
 
-	const centralDirectory = Buffer.concat(centrals)
-	const end = Buffer.alloc(22)
-	end.writeUInt32LE(0x06054b50, 0)
-	end.writeUInt16LE(entries.length, 8)
-	end.writeUInt16LE(entries.length, 10)
-	end.writeUInt32LE(centralDirectory.length, 12)
-	end.writeUInt32LE(offset, 16)
+	const _0x65m = Buffer.concat(_0x56d)
+	const _0x66n = Buffer.alloc(22)
 
-	return Buffer.concat([...locals, centralDirectory, end])
+	_0x66n.writeUInt32LE(0x06054b50, 0)
+	_0x66n.writeUInt16LE(_0x54b.length, 8)
+	_0x66n.writeUInt16LE(_0x54b.length, 10)
+	_0x66n.writeUInt32LE(_0x65m.length, 12)
+	_0x66n.writeUInt32LE(_0x58f, 16)
+
+	return Buffer.concat([..._0x55c, _0x65m, _0x66n])
 }
 
-const toStickerWebp = async (data: Buffer, index: number, lib: ImageLibrary | undefined) => {
-	if (isWebp(data)) {
-		// kept byte for byte, so animation and EXIF sticker metadata survive
-		return data
-	}
+const _0x67o = async (
+	_0x68p: Buffer,
+	_0x69q: number,
+	_0x70r: _0x28b | undefined
+) => {
+	if (_0x24x(_0x68p)) return _0x68p
 
-	const sharp = getSharp(lib)
-	if (!sharp) {
-		throw new Boom(`sticker ${index} is not a WebP image; install sharp to convert other formats`, {
-			statusCode: 400
-		})
+	const _0x71s = _0x30d(_0x70r)
+
+	if (!_0x71s) {
+		throw new _0x1a(
+			`sticker ${_0x69q} is not a WebP image; install sharp to convert other formats`,
+			{ statusCode: 400 }
+		)
 	}
 
 	try {
-		return await sharp(data, { animated: true })
-			.resize(STICKER_SIZE, STICKER_SIZE, { fit: 'contain', background: TRANSPARENT })
+		return await _0x71s(_0x68p, { animated: true })
+			.resize(_0x21u, _0x21u, {
+				fit: 'contain',
+				background: _0x23w
+			})
 			.webp()
 			.toBuffer()
-	} catch (error) {
-		throw new Boom(`sticker ${index} could not be read as an image`, { statusCode: 400, data: error })
+	} catch (_0x72t) {
+		throw new _0x1a(`sticker ${_0x69q} could not be read as an image`, {
+			statusCode: 400,
+			data: _0x72t
+		})
 	}
 }
 
-const toTrayIcon = async (cover: Buffer, lib: ImageLibrary | undefined) => {
-	const sharp = getSharp(lib)
-	if (sharp) {
-		return sharp(cover)
-			.resize(TRAY_ICON_SIZE, TRAY_ICON_SIZE, { fit: 'contain', background: TRANSPARENT })
+const _0x73u = async (
+	_0x74v: Buffer,
+	_0x75w: _0x28b | undefined
+) => {
+	const _0x76x = _0x30d(_0x75w)
+
+	if (_0x76x) {
+		return _0x76x(_0x74v)
+			.resize(_0x20t, _0x20t, {
+				fit: 'contain',
+				background: _0x23w
+			})
 			.png()
 			.toBuffer()
 	}
 
-	if (lib && 'jimp' in lib && typeof lib.jimp?.Jimp === 'function') {
+	if (_0x75w && 'jimp' in _0x75w && typeof _0x75w.jimp?.Jimp === 'function') {
 		try {
-			const image = await lib.jimp.Jimp.read(cover)
-			return await image.contain({ w: TRAY_ICON_SIZE, h: TRAY_ICON_SIZE }).getBuffer('image/png')
-		} catch (error) {
-			if (!isPng(cover)) {
-				throw new Boom('the sticker pack cover could not be read as an image', { statusCode: 400, data: error })
+			const _0x77y = await _0x75w.jimp.Jimp.read(_0x74v)
+			return await _0x77y.contain({
+				w: _0x20t,
+				h: _0x20t
+			}).getBuffer('image/png')
+		} catch (_0x78z) {
+			if (!_0x26z(_0x74v)) {
+				throw new _0x1a('the sticker pack cover could not be read as an image', {
+					statusCode: 400,
+					data: _0x78z
+				})
 			}
 		}
 	}
 
-	if (isPng(cover)) {
-		return cover
-	}
+	if (_0x26z(_0x74v)) return _0x74v
 
-	throw new Boom('the sticker pack cover must be a PNG unless sharp or jimp is installed', { statusCode: 400 })
+	throw new _0x1a(
+		'the sticker pack cover must be a PNG unless sharp or jimp is installed',
+		{ statusCode: 400 }
+	)
 }
 
-/** The 2x2 grid WA Web draws itself when a pack comes without a thumbnail (WAWebStickerPackUtils) */
-const renderPreview = async (stickers: Buffer[], lib: ImageLibrary | undefined) => {
-	const sharp = getSharp(lib)
-	const [first] = stickers
-	if (!sharp || !first) {
-		return undefined
+const _0x79a = async (
+	_0x80b: Buffer[],
+	_0x81c: _0x28b | undefined
+) => {
+	const _0x82d = _0x30d(_0x81c)
+	const [_0x83e] = _0x80b
+
+	if (!_0x82d || !_0x83e) return undefined
+
+	if (_0x80b.length < _0x19s) {
+		return _0x82d(_0x83e)
+			.resize(_0x15o, _0x15o, {
+				fit: 'contain',
+				background: _0x23w
+			})
+			.png()
+			.toBuffer()
 	}
 
-	if (stickers.length < PREVIEW_GRID_COUNT) {
-		return sharp(first).resize(PREVIEW_SIZE, PREVIEW_SIZE, { fit: 'contain', background: TRANSPARENT }).png().toBuffer()
-	}
-
-	const cells = await Promise.all(
-		stickers.slice(0, PREVIEW_GRID_COUNT).map(async (sticker, index) => ({
-			input: await sharp(sticker)
-				.resize(PREVIEW_CELL, PREVIEW_CELL, { fit: 'contain', background: TRANSPARENT })
+	const _0x84f = await Promise.all(
+		_0x80b.slice(0, _0x19s).map(async (_0x85g, _0x86h) => ({
+			input: await _0x82d(_0x85g)
+				.resize(_0x16p, _0x16p, {
+					fit: 'contain',
+					background: _0x23w
+				})
 				.png()
 				.toBuffer(),
-			left: PREVIEW_PADDING + (index % 2) * (PREVIEW_CELL + PREVIEW_GAP),
-			top: PREVIEW_PADDING + Math.floor(index / 2) * (PREVIEW_CELL + PREVIEW_GAP)
+			left: _0x17q + (_0x86h % 2) * (_0x16p + _0x18r),
+			top: _0x17q + Math.floor(_0x86h / 2) * (_0x16p + _0x18r)
 		}))
 	)
 
-	return sharp({ create: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, channels: 4, background: TRANSPARENT } })
-		.composite(cells)
+	return _0x82d({
+		create: {
+			width: _0x15o,
+			height: _0x15o,
+			channels: 4,
+			background: _0x23w
+		}
+	})
+		.composite(_0x84f)
 		.png()
 		.toBuffer()
 }
 
-const validate = (pack: StickerPackOptions, jid: string | undefined) => {
-	if (jid && isJidNewsletter(jid)) {
-		throw new Boom('sticker packs cannot be sent to channels', { statusCode: 400 })
-	}
-
-	if (typeof pack.name !== 'string' || !pack.name.trim()) {
-		throw new Boom('a sticker pack needs a name', { statusCode: 400 })
-	}
-
-	if (typeof pack.publisher !== 'string' || !pack.publisher.trim()) {
-		throw new Boom('a sticker pack needs a publisher', { statusCode: 400 })
-	}
-
-	if (!pack.cover) {
-		throw new Boom('a sticker pack needs a cover', { statusCode: 400 })
-	}
-
-	if (!Array.isArray(pack.stickers) || !pack.stickers.length) {
-		throw new Boom('a sticker pack needs at least one sticker', { statusCode: 400 })
-	}
-
-	if (pack.stickers.length > MAX_STICKERS_PER_PACK) {
-		throw new Boom(`a sticker pack holds at most ${MAX_STICKERS_PER_PACK} stickers, got ${pack.stickers.length}`, {
+const _0x87i = (_0x88j: _0x6f, _0x89k: string | undefined) => {
+	if (_0x89k && _0x8h(_0x89k)) {
+		throw new _0x1a('sticker packs cannot be sent to channels', {
 			statusCode: 400
 		})
 	}
 
-	const emojis = pack.stickers.reduce((total, sticker) => total + (sticker.emojis?.length ?? 0), 0)
-	if (emojis > MAX_STICKER_PACK_EMOJIS) {
-		throw new Boom(`a sticker pack holds at most ${MAX_STICKER_PACK_EMOJIS} emojis in total, got ${emojis}`, {
+	if (typeof _0x88j.name !== 'string' || !_0x88j.name.trim()) {
+		throw new _0x1a('a sticker pack needs a name', { statusCode: 400 })
+	}
+
+	if (typeof _0x88j.publisher !== 'string' || !_0x88j.publisher.trim()) {
+		throw new _0x1a('a sticker pack needs a publisher', { statusCode: 400 })
+	}
+
+	if (!_0x88j.cover) {
+		throw new _0x1a('a sticker pack needs a cover', { statusCode: 400 })
+	}
+
+	if (!Array.isArray(_0x88j.stickers) || !_0x88j.stickers.length) {
+		throw new _0x1a('a sticker pack needs at least one sticker', {
 			statusCode: 400
 		})
 	}
 
-	if (pack.packId !== undefined && !PACK_ID_REGEX.test(pack.packId)) {
-		throw new Boom('packId may only use letters, digits, ".", "_" and "-", up to 128 characters', {
-			statusCode: 400
-		})
+	if (_0x88j.stickers.length > MAX_STICKERS_PER_PACK) {
+		throw new _0x1a(
+			`a sticker pack holds at most ${MAX_STICKERS_PER_PACK} stickers, got ${_0x88j.stickers.length}`,
+			{ statusCode: 400 }
+		)
+	}
+
+	const _0x90l = _0x88j.stickers.reduce(
+		(_0x91m, _0x92n) => _0x91m + (_0x92n.emojis?.length ?? 0),
+		0
+	)
+
+	if (_0x90l > MAX_STICKER_PACK_EMOJIS) {
+		throw new _0x1a(
+			`a sticker pack holds at most ${MAX_STICKER_PACK_EMOJIS} emojis in total, got ${_0x90l}`,
+			{ statusCode: 400 }
+		)
+	}
+
+	if (_0x88j.packId !== undefined && !_0x22v.test(_0x88j.packId)) {
+		throw new _0x1a(
+			'packId may only use letters, digits, ".", "_" and "-", up to 128 characters',
+			{ statusCode: 400 }
+		)
 	}
 }
 
-/** Zips, encrypts and uploads a sticker pack, and returns the `stickerPackMessage` that points at it */
 export const prepareStickerPackMessage = async (
-	pack: StickerPackOptions,
-	options: MessageContentGenerationOptions
-): Promise<proto.Message.IStickerPackMessage> => {
-	validate(pack, options.jid)
-	const { logger } = options
-	const lib = await loadImageLibrary()
+	_0x93o: _0x6f,
+	_0x94p: _0x5e
+): Promise<_0x4d.Message.IStickerPackMessage> => {
+	_0x87i(_0x93o, _0x94p.jid)
 
-	const coverData = await readMedia('the sticker pack cover', pack.cover, options, MAX_STICKER_PACK_SOURCE_BYTES)
-	// one sticker at a time, so only its source is held while it is converted
-	const webps: Buffer[] = []
-	for (const [index, sticker] of pack.stickers.entries()) {
-		const data = await readMedia(
-			`sticker ${index}`,
-			sticker.data,
-			options,
+	const { logger: _0x95q } = _0x94p
+	const _0x96r = await _0x29c()
+
+	const _0x97s = await _0x32f(
+		'the sticker pack cover',
+		_0x93o.cover,
+		_0x94p,
+		MAX_STICKER_PACK_SOURCE_BYTES
+	)
+
+	const _0x98t: Buffer[] = []
+
+	for (const [_0x99u, _0x100v] of _0x93o.stickers.entries()) {
+		const _0x101w = await _0x32f(
+			`sticker ${_0x99u}`,
+			_0x100v.data,
+			_0x94p,
 			MAX_STICKER_PACK_SOURCE_BYTES,
 			MAX_STICKER_PACK_ENTRY_BYTES
 		)
-		webps.push(await toStickerWebp(data, index, lib))
+
+		_0x98t.push(await _0x67o(_0x101w, _0x99u, _0x96r))
 	}
 
-	const fileNames = new Map<string, number>()
-	const stickers = webps.map((webp, index): proto.Message.StickerPackMessage.ISticker => {
-		if (webp.length > MAX_STICKER_PACK_ENTRY_BYTES) {
-			throw new Boom(`sticker ${index} is ${webp.length} bytes; WhatsApp takes at most 1 MB per sticker`, {
-				statusCode: 400
-			})
-		}
+	const _0x102x = new Map<string, number>()
 
-		// WA Web only needs each name to match a ZIP entry; this form is what WhatsApp for Android
-		// was reported to accept in WhiskeySockets/Baileys#1561
-		const fileName = `${sha256(webp).toString('base64').replace(/\//g, '_').replace(/\+/g, '-').replace(/=+$/, '')}.webp`;
-		const duplicateOf = fileNames.get(fileName)
-		if (duplicateOf !== undefined) {
-			throw new Boom(`sticker ${index} is the same image as sticker ${duplicateOf}`, { statusCode: 400 })
-		}
+	const _0x103y = _0x98t.map(
+		(_0x104z, _0x105a): _0x4d.Message.StickerPackMessage.ISticker => {
+			if (_0x104z.length > MAX_STICKER_PACK_ENTRY_BYTES) {
+				throw new _0x1a(
+					`sticker ${_0x105a} is ${_0x104z.length} bytes; WhatsApp takes at most 1 MB per sticker`,
+					{ statusCode: 400 }
+				)
+			}
 
-		fileNames.set(fileName, index)
-		const { emojis, accessibilityLabel } = pack.stickers[index]!
-		return {
-			fileName,
-			isAnimated: isAnimatedWebp(webp),
-			emojis: emojis ?? [],
-			...(accessibilityLabel ? { accessibilityLabel } : {}),
-			mimetype: 'image/webp'
-		}
-	})
+			const _0x106b = `${_0x9i(_0x104z)
+				.toString('base64')
+				.replace(/\//g, '_')
+				.replace(/\+/g, '-')
+				.replace(/=+$/, '')}.webp`
 
-	const stickerPackId = pack.packId ?? randomUUID()
-	const trayIconFileName = `${stickerPackId}.png`
-	const trayIcon = await toTrayIcon(coverData, lib)
-	if (trayIcon.length > MAX_STICKER_PACK_ENTRY_BYTES) {
-		throw new Boom('the sticker pack cover is larger than 1 MB', { statusCode: 400 })
+			const _0x107c = _0x102x.get(_0x106b)
+
+			if (_0x107c !== undefined) {
+				throw new _0x1a(
+					`sticker ${_0x105a} is the same image as sticker ${_0x107c}`,
+					{ statusCode: 400 }
+				)
+			}
+
+			_0x102x.set(_0x106b, _0x105a)
+
+			const {
+				emojis: _0x108d,
+				accessibilityLabel: _0x109e
+			} = _0x93o.stickers[_0x105a]!
+
+			return {
+				fileName: _0x106b,
+				isAnimated: _0x14n(_0x104z),
+				emojis: _0x108d ?? [],
+				...(_0x109e ? { accessibilityLabel: _0x109e } : {}),
+				mimetype: 'image/webp'
+			}
+		}
+	)
+
+	const _0x110f = _0x93o.packId ?? _0x2b()
+	const _0x111g = `${_0x110f}.png`
+	const _0x112h = await _0x73u(_0x97s, _0x96r)
+
+	if (_0x112h.length > MAX_STICKER_PACK_ENTRY_BYTES) {
+		throw new _0x1a('the sticker pack cover is larger than 1 MB', {
+			statusCode: 400
+		})
 	}
 
-	const zip = buildStoredZip([
-		...stickers.map((sticker, index) => ({ name: sticker.fileName!, data: webps[index]! })),
-		{ name: trayIconFileName, data: trayIcon }
+	const _0x113i = buildStoredZip([
+		..._0x103y.map((_0x114j, _0x115k) => ({
+			name: _0x114j.fileName!,
+			data: _0x98t[_0x115k]!
+		})),
+		{ name: _0x111g, data: _0x112h }
 	])
 
-	const preview = await renderPreview(webps, lib).catch(error => {
-		logger?.warn({ err: error }, 'failed to render sticker pack preview')
+	const _0x116l = await _0x79a(_0x98t, _0x96r).catch(_0x117m => {
+		_0x95q?.warn({ err: _0x117m }, 'failed to render sticker pack preview')
 		return undefined
 	})
 
-	const packUpload = await encryptedStream(zip, 'sticker-pack', { logger, opts: options.options })
-	const previewUpload = preview
-		? await encryptedStream(preview, 'thumbnail-sticker-pack', {
-				logger,
-				opts: options.options,
-				// WA Web downloads the thumbnail with the pack's own media key (WAWebMediaDownloadMmsThumbnail)
-				mediaKey: packUpload.mediaKey
-			}).catch(async error => {
-				await fs.unlink(packUpload.encFilePath).catch(() => {})
-				throw error
+	const _0x118n = await _0x12l(_0x113i, 'sticker-pack', {
+		logger: _0x95q,
+		opts: _0x94p.options
+	})
+
+	const _0x119o = _0x116l
+		? await _0x12l(_0x116l, 'thumbnail-sticker-pack', {
+				logger: _0x95q,
+				opts: _0x94p.options,
+				mediaKey: _0x118n.mediaKey
+			}).catch(async _0x120p => {
+				await _0x3c.unlink(_0x118n.encFilePath).catch(() => {})
+				throw _0x120p
 			})
 		: undefined
 
 	try {
-		const [packResult, previewResult] = await Promise.all([
-			options.upload(packUpload.encFilePath, {
-				fileEncSha256B64: packUpload.fileEncSha256.toString('base64'),
+		const [_0x121q, _0x122r] = await Promise.all([
+			_0x94p.upload(_0x118n.encFilePath, {
+				fileEncSha256B64: _0x118n.fileEncSha256.toString('base64'),
 				mediaType: 'sticker-pack',
-				timeoutMs: options.mediaUploadTimeoutMs
+				timeoutMs: _0x94p.mediaUploadTimeoutMs
 			}),
-			previewUpload &&
-				options.upload(previewUpload.encFilePath, {
-					fileEncSha256B64: previewUpload.fileEncSha256.toString('base64'),
+			_0x119o &&
+				_0x94p.upload(_0x119o.encFilePath, {
+					fileEncSha256B64: _0x119o.fileEncSha256.toString('base64'),
 					mediaType: 'thumbnail-sticker-pack',
-					timeoutMs: options.mediaUploadTimeoutMs
+					timeoutMs: _0x94p.mediaUploadTimeoutMs
 				})
 		])
-		logger?.debug({ stickerPackId, stickers: stickers.length }, 'uploaded sticker pack')
-		if (!packResult.directPath) {
-			throw new Boom('the sticker pack upload returned no directPath', { statusCode: 500 })
+
+		_0x95q?.debug(
+			{ stickerPackId: _0x110f, stickers: _0x103y.length },
+			'uploaded sticker pack'
+		)
+
+		if (!_0x121q.directPath) {
+			throw new _0x1a('the sticker pack upload returned no directPath', {
+				statusCode: 500
+			})
 		}
 
-		const thumbnailDirectPath = previewResult?.directPath
-		if (previewResult && !thumbnailDirectPath) {
-			logger?.warn({ stickerPackId }, 'sticker pack preview upload returned no directPath, sending without it')
+		const _0x123s = _0x122r?.directPath
+
+		if (_0x122r && !_0x123s) {
+			_0x95q?.warn(
+				{ stickerPackId: _0x110f },
+				'sticker pack preview upload returned no directPath, sending without it'
+			)
 		}
 
-		// the fields WA Web fills in WAWebGenerateStickerPackMessageProto
 		return {
-			stickerPackId,
-			name: pack.name,
-			publisher: pack.publisher,
-			stickers,
-			fileLength: packUpload.fileLength,
-			fileSha256: packUpload.fileSha256,
-			fileEncSha256: packUpload.fileEncSha256,
-			mediaKey: packUpload.mediaKey,
-			directPath: packResult.directPath,
-			mediaKeyTimestamp: unixTimestampSeconds(),
-			...(pack.description ? { packDescription: pack.description } : {}),
-			trayIconFileName,
-			...(previewUpload && thumbnailDirectPath
+			stickerPackId: _0x110f,
+			name: _0x93o.name,
+			publisher: _0x93o.publisher,
+			stickers: _0x103y,
+			fileLength: _0x118n.fileLength,
+			fileSha256: _0x118n.fileSha256,
+			fileEncSha256: _0x118n.fileEncSha256,
+			mediaKey: _0x118n.mediaKey,
+			directPath: _0x121q.directPath,
+			mediaKeyTimestamp: _0x10j(),
+			...(_0x93o.description
+				? { packDescription: _0x93o.description }
+				: {}),
+			trayIconFileName: _0x111g,
+			...(_0x119o && _0x123s
 				? {
-						thumbnailDirectPath,
-						thumbnailSha256: previewUpload.fileSha256,
-						thumbnailEncSha256: previewUpload.fileEncSha256
+						thumbnailDirectPath: _0x123s,
+						thumbnailSha256: _0x119o.fileSha256,
+						thumbnailEncSha256: _0x119o.fileEncSha256
 					}
 				: {}),
-			// shown as the pack's file size (WAWebStickerPackInfoDetailsDrawerModal)
-			stickerPackSize: zip.length
+			stickerPackSize: _0x113i.length
 		}
 	} finally {
 		await Promise.all(
-			[packUpload.encFilePath, previewUpload?.encFilePath].map(
-				path => path && fs.unlink(path).catch(err => logger?.warn({ err }, 'failed to remove tmp file'))
+			[_0x118n.encFilePath, _0x119o?.encFilePath].map(
+				_0x124t =>
+					_0x124t &&
+					_0x3c.unlink(_0x124t).catch(_0x125u =>
+						_0x95q?.warn({ err: _0x125u }, 'failed to remove tmp file')
+					)
 			)
 		)
 	}
