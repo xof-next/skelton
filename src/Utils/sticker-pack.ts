@@ -332,7 +332,7 @@ export const prepareStickerPackMessage = async (
 
 		// WA Web only needs each name to match a ZIP entry; this form is what WhatsApp for Android
 		// was reported to accept in WhiskeySockets/Baileys#1561
-		const fileName = `${sha256(webp).toString('base64').replace(/\
+		const fileName = `${sha256(webp).toString('base64').replace(/\//g, '_').replace(/\+/g, '-').replace(/=+$/, '')}.webp`;
 		const duplicateOf = fileNames.get(fileName)
 		if (duplicateOf !== undefined) {
 			throw new Boom(`sticker ${index} is the same image as sticker ${duplicateOf}`, { statusCode: 400 })
